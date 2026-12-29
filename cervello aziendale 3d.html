@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cervello aziendale 3D</title>
+<meta name="claude:search" content="Modello 3D interattivo di un cervello aziendale: le note sono neuroni colorati per area e i collegamenti sono linee luminose. Si gira e si ingrandisce, si filtra per area, si cerca e si tocca un punto per vedere la nota e i suoi collegamenti. Sfondo scuro stellato, dati di esempio, tre esempi di realtà diverse. Simile a un knowledge graph o second brain in 3D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html{color-scheme:dark}
+body{margin:0;color-scheme:dark;background:#05070f;color:#e8eefc;font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;line-height:1.08;margin:0}
+p{margin:0}
+.band{padding:20px max(4vw,16px)}
+.in{max-width:1240px;margin:auto}
+h1{font-size:clamp(30px,4.6vw,46px)}
+.lead{color:#aab8dc;max-width:62ch;margin-top:10px;font-size:17px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:18px}
+.bar label{font-size:14px;color:#aab8dc}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.seg{display:flex;border:1px solid #2b3a6b;border-radius:12px;overflow:hidden}
+.seg button{background:none;border:0;padding:0 14px;min-height:44px;font-size:15px;color:#c9d5f2}
+.seg button[aria-pressed=true]{background:#e8eefc;color:#05070f;font-weight:600}
+.note{font-size:13px;color:#8493ba}
+#q{background:#0b1124;border:1px solid #2b3a6b;border-radius:12px;min-height:44px;padding:0 14px;font-size:16px;width:190px;max-width:100%}
+.chips{display:flex;gap:8px;margin-top:12px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips button{flex:none;background:#0b1124;border:1.5px solid var(--c,#8493ba);color:var(--c,#e8eefc);border-radius:22px;min-height:44px;padding:0 16px;font-size:15px;font-weight:500}
+.chips button[aria-pressed=true]{background:var(--c,#e8eefc);color:#05070f;font-weight:600}
+@media(min-width:560px){.chips{flex-wrap:wrap;overflow:visible}}
+.wrap{position:relative}
+.stage{position:relative;height:clamp(400px,68vh,740px);background:radial-gradient(ellipse at 50% 46%,#10204a 0,#070b1c 45%,#05070f 75%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.zoom{position:absolute;top:12px;right:max(4vw,16px);display:flex;gap:8px}
+.zoom button{width:44px;height:44px;border-radius:12px;background:rgba(11,17,36,.85);border:1px solid #2b3a6b;font-size:20px;line-height:1}
+.zoom button.w{width:auto;padding:0 14px;font-size:14px}
+.hint{position:absolute;right:max(4vw,16px);bottom:12px;font-size:13px;color:#8493ba;text-align:right;pointer-events:none}
+#info{position:absolute;left:max(4vw,16px);bottom:16px;width:340px;max-width:calc(100% - 32px);background:rgba(8,12,26,.9);border:1px solid #2b3a6b;border-radius:16px;padding:16px 18px}
+#info h2{font-size:22px;margin:2px 44px 8px 0}
+#info p{font-size:15px;color:#c9d5f2}
+#info .tag{display:flex;align-items:center;gap:8px;font-size:13px;color:#aab8dc}
+#info .tag i{width:10px;height:10px;border-radius:50%}
+#info .sub{margin-top:12px;font-size:13px;color:#8493ba}
+#info .nb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+#info .nb button{background:none;border:1px solid var(--c);color:var(--c);border-radius:16px;padding:5px 11px;font-size:13px;min-height:32px}
+#info .nb span{font-size:13px;color:#8493ba}
+#x{position:absolute;top:8px;right:8px;width:44px;height:44px;background:none;border:0;font-size:24px;color:#aab8dc}
+@media(max-width:760px){
+ #info{position:static;width:auto;max-width:none;margin:12px 16px 0}
+ .hint{left:16px;right:16px;text-align:center}.lead{font-size:15px}.seg button{padding:0 10px;font-size:14px}header.band{padding-block:14px}.bar{margin-top:12px}
+}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:22px}
+.how b{display:block;font:600 clamp(44px,6vw,68px)/1 "Space Grotesk",sans-serif}
+.how h3{font-size:20px;margin:10px 0 6px}
+.how p{color:#aab8dc}
+@media(max-width:760px){.how{grid-template-columns:1fr;gap:22px}}
+h2.t{font-size:clamp(26px,3.4vw,36px);margin-top:14px}
+footer{color:#8493ba;font-size:14px;border-top:1px solid #1a2444;margin-top:8px}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+ <h1>Cervello aziendale 3D</h1>
+ <p class="lead">Tutto quello che un'azienda sa, in un'unica mappa: ogni nota è un neurone, ogni collegamento una sinapsi. Il modello resta lo stesso e si adatta a realtà diverse.</p>
+ <div class="bar">
+  <label id="pl">Esempio</label>
+  <div class="seg" role="group" aria-labelledby="pl">
+   <button type="button" data-p="servizi" aria-pressed="true">Azienda di servizi</button>
+   <button type="button" data-p="studio" aria-pressed="false">Studio</button>
+   <button type="button" data-p="negozio" aria-pressed="false">Negozio online</button>
+  </div>
+  <input id="q" type="search" placeholder="Cerca una nota" aria-label="Cerca una nota">
+  <span class="note">Nomi e contenuti sono di esempio.</span>
+ </div>
+ <div class="chips" id="chips" role="group" aria-label="Filtra per area"></div>
+</div></header>
+
+<div class="wrap">
+ <div class="stage">
+  <canvas id="cv" aria-label="Cervello 3D: trascina per girare, tocca un punto per aprire la nota"></canvas>
+  <div class="zoom">
+   <button type="button" id="zo" aria-label="Allontana">−</button>
+   <button type="button" id="zi" aria-label="Avvicina">+</button>
+   <button type="button" id="zr" class="w">Ricentra</button>
+  </div>
+  <p class="hint">Trascina per girare · rotella o due dita per avvicinarti · tocca un punto</p>
+ </div>
+ <aside id="info" aria-live="polite"><h2>Cervello aziendale</h2><p>Tocca un punto per aprire la sua nota.</p></aside>
+</div>
+
+<section class="band"><div class="in">
+ <h2 class="t">Lo stesso modello, un'altra realtà</h2>
+ <div class="how">
+  <div><b id="n1" style="color:#38c6f4">63</b><h3>Le note diventano neuroni</h3><p>Procedure, decisioni, clienti, conti: ogni nota scritta è un punto luminoso dentro il cervello.</p></div>
+  <div><b id="n2" style="color:#ff6b9d">222</b><h3>I collegamenti diventano sinapsi</h3><p>Quando una nota ne cita un'altra nasce una linea. Toccando un punto si vede subito a cosa è legato.</p></div>
+  <div><b id="n3" style="color:#7be36b">9</b><h3>Le aree cambiano, il cervello resta</h3><p>Ogni colore è un'area di lavoro. Cambiando le aree e le note, lo stesso modello racconta un'altra azienda: prova i tre esempi in alto.</p></div>
+ </div>
+</div></section>
+<footer class="band"><div class="in">Nato come vista 3D dentro Obsidian, costruito con Claude. Questa è una versione dimostrativa: non contiene dati reali.</div></footer>
+
+<script>
+{
+const AREAS=[
+ {c:'#ff6b9d',p:[.3,.42,.2]},{c:'#ffa94d',p:[.05,.22,-.25]},{c:'#ffe066',p:[-.2,0,.3]},
+ {c:'#3ddc97',p:[.7,-.12,-.2]},{c:'#38c6f4',p:[-.5,.33,-.15]},{c:'#5b9dff',p:[-.05,-.36,-.1]},
+ {c:'#8b7bff',p:[-.8,0,.1]},{c:'#d66bff',p:[.3,-.3,.3]},{c:'#7be36b',p:[.72,.2,.2]}];
+const PRESETS={
+ servizi:{hub:'Cervello aziendale',areas:[
+  ['Squadra',['Ruoli e responsabilità','Turni della settimana','Nuovi ingressi','Formazione','Riunione del lunedì','Chi sostituisce chi']],
+  ['Operativo',['Procedure di servizio','Checklist di apertura','Attrezzature','Fornitori','Qualità e controlli','Imprevisti frequenti']],
+  ['Personale',['Selezione','Colloqui','Contratti','Presenze','Valutazioni','Uscite']],
+  ['Clienti e vendite',['Clienti attivi','Trattative aperte','Preventivi','Listino','Obiezioni frequenti','Rinnovi']],
+  ['Soldi',['Incassi del mese','Fatture da emettere','Pagamenti in scadenza','Costi fissi','Margini per servizio','Previsione di cassa']],
+  ['Assistente e messaggi',['Domande frequenti','Risposte pronte','Tono di voce','Email tipo','Messaggi di promemoria','Passaggio a una persona']],
+  ['Macchina digitale',['Sito','Gestionale','Automazioni','Calendario condiviso','Accessi e permessi','Copie di sicurezza']],
+  ['Regole e decisioni',['Decisioni prese','Regole di prezzo','Cosa non facciamo','Priorità del trimestre','Errori da non ripetere','Chi approva cosa']],
+  ['Crescita',['Obiettivi dell\'anno','Nuovi mercati','Contenuti e social','Collaborazioni','Idee da provare']]]},
+ studio:{hub:'Cervello dello studio',areas:[
+  ['Soci e collaboratori',['Ruoli nello studio','Carichi di lavoro','Praticanti','Formazione continua','Riunione settimanale','Sostituzioni']],
+  ['Pratiche',['Pratiche aperte','Scadenze','Modelli di documento','Archivio','Controllo qualità','Casi particolari']],
+  ['Persone',['Selezione','Colloqui','Contratti','Presenze e ferie','Valutazioni','Percorsi di crescita']],
+  ['Clienti',['Clienti attivi','Nuove richieste','Preventivi','Lettere di incarico','Domande ricorrenti','Rinnovi']],
+  ['Parcelle e conti',['Parcelle emesse','Da incassare','Pagamenti in scadenza','Costi fissi','Margine per pratica','Previsione di cassa']],
+  ['Segreteria e messaggi',['Domande frequenti','Risposte pronte','Tono di voce','Email tipo','Promemoria scadenze','Passaggio al professionista']],
+  ['Strumenti digitali',['Sito','Gestionale pratiche','Automazioni','Agenda condivisa','Accessi e permessi','Copie di sicurezza']],
+  ['Regole dello studio',['Decisioni prese','Tariffe','Incarichi che non accettiamo','Priorità del trimestre','Errori da non ripetere','Chi firma cosa']],
+  ['Sviluppo',['Obiettivi dell\'anno','Nuove specializzazioni','Articoli e contenuti','Collaborazioni','Idee da provare']]]},
+ negozio:{hub:'Cervello del negozio',areas:[
+  ['Squadra',['Ruoli','Turni','Nuovi ingressi','Formazione','Riunione del lunedì','Sostituzioni']],
+  ['Magazzino e spedizioni',['Scorte','Riordini','Corrieri','Imballaggi','Resi','Ritardi frequenti']],
+  ['Collaboratori',['Selezione','Colloqui','Contratti','Presenze','Valutazioni','Stagionali']],
+  ['Clienti e ordini',['Ordini aperti','Clienti abituali','Carrelli abbandonati','Listino','Recensioni','Promozioni']],
+  ['Soldi',['Incassi del mese','Fatture fornitori','Pagamenti in scadenza','Costi fissi','Margine per prodotto','Previsione di cassa']],
+  ['Assistenza e messaggi',['Domande frequenti','Risposte pronte','Tono di voce','Email d\'ordine','Avvisi di spedizione','Passaggio a una persona']],
+  ['Sito e strumenti',['Negozio online','Catalogo','Automazioni','Pagamenti','Accessi e permessi','Copie di sicurezza']],
+  ['Regole e decisioni',['Decisioni prese','Regole di sconto','Prodotti che non vendiamo','Priorità del trimestre','Errori da non ripetere','Chi approva cosa']],
+  ['Crescita',['Obiettivi dell\'anno','Nuovi canali','Contenuti e social','Collaborazioni','Idee da provare']]]}};
+
+const rnd=(s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(7);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{const A=rgb(a),B=rgb(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+
+/* neuroni: 1 centro, 9 aree, 53 note */
+const nodes=[{x:0,y:.04,z:0,a:-1,hub:1}];
+AREAS.forEach((A,i)=>nodes.push({x:A.p[0],y:A.p[1],z:A.p[2],a:i,hub:1}));
+AREAS.forEach((A,i)=>{const n=i<8?6:5;for(let k=0;k<n;k++){
+ const th=rnd()*6.283,ph=Math.acos(2*rnd()-1),r=.15+rnd()*.2;
+ let x=A.p[0]+r*Math.sin(ph)*Math.cos(th),y=A.p[1]+r*Math.cos(ph)*.8,z=A.p[2]+r*Math.sin(ph)*Math.sin(th)*1.3;
+ const d=Math.hypot(x/1.02,y/(y>0?.68:.46),z/.78);if(d>.9){x*=.9/d;y*=.9/d;z*=.9/d}
+ nodes.push({x,y,z,a:i,hub:0,ix:k})}});
+
+/* collegamenti */
+const links=[],seen=new Set(),adj=nodes.map(()=>new Set());
+const link=(a,b)=>{if(a===b)return;const k=a<b?a+'-'+b:b+'-'+a;if(seen.has(k))return;seen.add(k);links.push([a,b]);adj[a].add(b);adj[b].add(a)};
+for(let i=1;i<=9;i++)link(0,i);
+nodes.forEach((n,i)=>{if(!n.hub)link(n.a+1,i)});
+while(links.length<222){const a=1+(rnd()*(nodes.length-1)|0);let b;
+ if(rnd()<.6){const same=nodes.map((n,i)=>n.a===nodes[a].a?i:-1).filter(i=>i>0);b=same[rnd()*same.length|0]}
+ else b=1+(rnd()*(nodes.length-1)|0);
+ link(a,b)}
+
+/* guscio di punti a forma di cervello */
+const shell=[];
+const nearest=(x,y,z)=>{let b=0,bd=9;AREAS.forEach((A,i)=>{const d=(x-A.p[0])**2+(y-A.p[1])**2+(z-A.p[2])**2;if(d<bd){bd=d;b=i}});return b};
+const put=(x,y,z)=>shell.push({x,y,z,a:nearest(x,y,z)});
+const dir=()=>{const u=2*rnd()-1,t=rnd()*6.283,s=Math.sqrt(1-u*u);return[s*Math.cos(t),u,s*Math.sin(t)]};
+while(shell.length<4000){const[dx,dy,dz]=dir();
+ const g=Math.sin(9*dx+3*Math.sin(6*dy))*Math.sin(8*dz+3*Math.sin(5*dx+2));
+ if(rnd()>.18+.82*Math.abs(g))continue;
+ let f=1+.035*g;if(dy>0)f*=1-.1*Math.exp(-((dz/.08)**2));
+ let y=.8*dy*f;if(y<-.3)y=-.3+(y+.3)*.55;
+ put(1.15*dx*f,y,.9*dz*f)}
+while(shell.length<4650){const[dx,dy,dz]=dir();if(rnd()>.3+.7*Math.abs(Math.sin(20*dy)))continue;put(-.72+.42*dx,-.53+.26*dy,.58*dz)}
+while(shell.length<5000){const t=rnd(),an=rnd()*6.283,r=.15-.05*t;put(-.36-.12*t+r*Math.cos(an),-.5-.75*t,r*Math.sin(an))}
+shell.sort((a,b)=>a.a-b.a);
+const stars=Array.from({length:150},()=>[rnd(),rnd(),rnd()]);
+const tint=AREAS.map(A=>mix('#4aa8ff',A.c,.5));
+const glow=c=>{const s=document.createElement('canvas');s.width=s.height=64;const g=s.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
+ r.addColorStop(0,'#ffffff');r.addColorStop(.2,c);r.addColorStop(.48,c+'55');r.addColorStop(1,c+'00');g.fillStyle=r;g.fillRect(0,0,64,64);return s};
+const spr=AREAS.map(A=>glow(A.c)),sprW=glow('#dfe8ff'),lab=AREAS.map(A=>mix(A.c,'#ffffff',.35));
+
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),info=document.getElementById('info'),chips=document.getElementById('chips');
+let W=0,H=0,dpr=1,yaw=-.35,pitch=.14,zoom=1,dirty=true,drag=false,idleAt=0,sel=-1,hover=-1,filt=-1,query='',cur='servizi',act=nodes.map(()=>true);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fit=()=>{dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;dirty=true};
+const sizeWatch=new ResizeObserver(fit);sizeWatch.observe(cv);
+
+const draw=()=>{
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalCompositeOperation='source-over';ctx.clearRect(0,0,W,H);
+ const cy_=Math.cos(yaw),sy_=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),S=Math.min(W*.4,H*.5)*zoom,cx=W/2,cy=H*.44;
+ const P=p=>{const x=p.x*cy_+p.z*sy_,z1=-p.x*sy_+p.z*cy_,y=p.y*cp-z1*sp,z=p.y*sp+z1*cp,k=3.4/(3.4-z);p.sx=cx+x*S*k;p.sy=cy-y*S*k;p.sz=z;p.k=k};
+ ctx.fillStyle='#9fb4e8';for(const s of stars){ctx.globalAlpha=.15+.45*s[2];ctx.fillRect(s[0]*W,s[1]*H,1+s[2],1+s[2])}
+ ctx.globalCompositeOperation='lighter';let last=-2;for(const p of shell){P(p);if(p.a!==last){ctx.fillStyle=tint[p.a];last=p.a}
+  ctx.globalAlpha=(.3+.62*(p.sz+1.2)/2.4)*(filt<0||filt===p.a?1:.3);const s=p.k*1.6;ctx.fillRect(p.sx,p.sy,s,s)}
+ nodes.forEach(P);
+ const lit=i=>sel>=0?(i===sel||adj[sel].has(i)):act[i];
+ ctx.globalCompositeOperation='lighter';ctx.lineWidth=1;
+ for(const[a,b]of links){const on=sel>=0?(a===sel||b===sel):(act[a]&&act[b]);
+  ctx.globalAlpha=on?(sel>=0?.85:.2):.035;ctx.strokeStyle=AREAS[nodes[a].a<0?nodes[b].a:nodes[a].a].c;
+  ctx.beginPath();ctx.moveTo(nodes[a].sx,nodes[a].sy);ctx.lineTo(nodes[b].sx,nodes[b].sy);ctx.stroke()}
+ const order=nodes.map((n,i)=>i).sort((a,b)=>nodes[a].sz-nodes[b].sz);
+ for(const i of order){const n=nodes[i],r=(n.a<0?8:n.hub?6:3.8)*n.k*Math.sqrt(zoom)*(i===sel||i===hover?1.5:1);
+  ctx.globalAlpha=lit(i)?1:.14;ctx.drawImage(n.a<0?sprW:spr[n.a],n.sx-r*3.2,n.sy-r*3.2,r*6.4,r*6.4)}
+ ctx.globalCompositeOperation='source-over';ctx.lineJoin='round';ctx.strokeStyle='rgba(5,7,15,.85)';ctx.lineWidth=3.5;
+ const text=(n,font,col,al)=>{ctx.font=font;ctx.globalAlpha=al;ctx.fillStyle=col;ctx.strokeText(n.t,n.sx+10,n.sy+5);ctx.fillText(n.t,n.sx+10,n.sy+5)};
+ const fs=W<600?13:15,ff='"Space Grotesk",Inter,sans-serif';
+ const shown=query?nodes.filter((n,i)=>act[i]&&!n.hub).length:99;
+ for(const i of order){const n=nodes[i];
+  if(n.a<0)text(n,`600 ${fs+2}px ${ff}`,'#ffffff',1);
+  else if(n.hub)text(n,`600 ${fs}px ${ff}`,lab[n.a],lit(i)?1:.3);
+  else if(i===sel||i===hover||(sel>=0&&adj[sel].has(i)&&adj[sel].size<12)||(shown<=8&&act[i]))text(n,`500 13px Inter,sans-serif`,'#ffffff',1)}
+ ctx.globalAlpha=1};
+
+const tick=()=>{if(!still&&!drag&&sel<0&&hover<0&&performance.now()>idleAt){yaw+=.0022;dirty=true}
+ if(dirty){dirty=false;draw()}requestAnimationFrame(tick)};
+
+const hit=(x,y)=>{let b=-1,bd=20*20;nodes.forEach((n,i)=>{const d=(n.sx-x)**2+(n.sy-y)**2;if(d<bd){bd=d;b=i}});return b};
+const show=()=>{const P=PRESETS[cur];
+ if(sel<0){info.innerHTML=`<h2>${esc(P.hub)}</h2><p>${AREAS.length} aree, ${nodes.length} neuroni, ${links.length} collegamenti. Tocca un punto per aprire la sua nota.</p>`;return}
+ const n=nodes[sel],nb=[...adj[sel]],col=n.a<0?'#ffffff':AREAS[n.a].c;
+ info.innerHTML=`<button type="button" id="x" aria-label="Chiudi">×</button><p class="tag"><i style="background:${col}"></i>${esc(n.a<0?'Centro':P.areas[n.a][0])}</p><h2>${esc(n.t)}</h2><p>${n.a<0?'Il nodo centrale: da qui partono tutte le aree.':n.hub?'La nota indice dell\'area: raccoglie tutte le sue note.':'Nota di esempio. Nel cervello vero qui si legge il contenuto della nota.'}</p><p class="sub">Collegata a ${nb.length} note</p><div class="nb">${nb.slice(0,9).map(j=>`<button type="button" data-j="${j}" style="--c:${nodes[j].a<0?'#ffffff':lab[nodes[j].a]}">${esc(nodes[j].t)}</button>`).join('')}${nb.length>9?`<span>e altre ${nb.length-9}</span>`:''}</div>`};
+const pick=i=>{sel=i;hover=-1;show();dirty=true};
+const refresh=()=>{const q=query.trim().toLowerCase();act=nodes.map(n=>(filt<0||n.a===filt||n.a<0)&&(!q||n.t.toLowerCase().includes(q)));dirty=true};
+const setChips=()=>{chips.innerHTML=`<button type="button" data-f="-1" aria-pressed="${filt<0}">Tutto</button>`+PRESETS[cur].areas.map((a,i)=>`<button type="button" data-f="${i}" style="--c:${AREAS[i].c}" aria-pressed="${filt===i}">${esc(a[0])}</button>`).join('')};
+const preset=p=>{cur=p;const P=PRESETS[p];nodes.forEach(n=>{n.t=n.a<0?P.hub:n.hub?P.areas[n.a][0]:P.areas[n.a][1][n.ix]});
+ document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p));sel=-1;setChips();refresh();show()};
+
+const pts=new Map();let moved=0,pinch=0;
+const span=()=>{const[a,b]=[...pts.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])||1};
+const zclamp=z=>Math.max(.6,Math.min(3.2,z));
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);drag=true;if(pts.size===1)moved=0;else{moved=99;pinch=span()}};
+cv.onpointermove=e=>{const p=pts.get(e.pointerId);
+ if(!p){const h=hit(e.offsetX,e.offsetY);if(h!==hover){hover=h;cv.style.cursor=h>=0?'pointer':'grab';dirty=true}return}
+ const dx=e.offsetX-p[0],dy=e.offsetY-p[1];p[0]=e.offsetX;p[1]=e.offsetY;moved+=Math.abs(dx)+Math.abs(dy);
+ if(pts.size>1){const d=span();zoom=zclamp(zoom*d/pinch);pinch=d}
+ else if(moved>6){yaw+=dx*.008;pitch=Math.max(-1.2,Math.min(1.2,pitch+dy*.008))}
+ dirty=true};
+const up=e=>{if(!pts.delete(e.pointerId)||pts.size)return;drag=false;idleAt=performance.now()+2500;if(moved<=6)pick(hit(e.offsetX,e.offsetY))};
+cv.onpointerup=up;cv.onpointercancel=up;cv.onpointerleave=()=>{if(hover>=0){hover=-1;dirty=true}};
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=zclamp(zoom*Math.exp(-e.deltaY*.0012));dirty=true},{passive:false});
+document.getElementById('zi').onclick=()=>{zoom=zclamp(zoom*1.25);dirty=true};
+document.getElementById('zo').onclick=()=>{zoom=zclamp(zoom/1.25);dirty=true};
+document.getElementById('zr').onclick=()=>{yaw=-.35;pitch=.14;zoom=1;pick(-1)};
+info.onclick=e=>{const b=e.target.closest('button');if(b)pick(b.id==='x'?-1:+b.dataset.j)};
+chips.onclick=e=>{const b=e.target.closest('button');if(!b)return;filt=+b.dataset.f;sel=-1;setChips();refresh();show()};
+document.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(b)preset(b.dataset.p)};
+document.getElementById('q').oninput=e=>{query=e.target.value;sel=-1;refresh();show()};
+document.getElementById('n1').textContent=nodes.length;document.getElementById('n2').textContent=links.length;document.getElementById('n3').textContent=AREAS.length;
+
+preset('servizi');fit();tick();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{dirty=true});
+}
+</script>
+</body>
+</html>
